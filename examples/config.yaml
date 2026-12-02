@@ -1,0 +1,60 @@
+# videohub-control — example configuration.
+#
+# Every key can be overridden by an environment variable: uppercase the path,
+# join with "_" and prefix with VHC_, e.g. mqtt.broker -> VHC_MQTT_BROKER,
+# videohubs[0].outputs[2].sources -> VHC_VIDEOHUBS_0_OUTPUTS_2_SOURCES=1-4,7
+#
+# Input and output numbers are 1-based, as on the front panel and in
+# Blackmagic Videohub Control.
+
+log:
+  format: zorp          # zorp or json
+  level: info
+
+health:
+  listen: "[::]:8082"   # /healthz /readyz /status /metrics
+  require_mqtt: true
+  metrics: true
+
+mqtt:
+  broker: "tcp://[2001:db8:0:10::5]:1883"   # ssl://, mqtts://, ws://, wss:// also work
+  username: videohub
+  password: change-me
+  node_id: videohub_control
+
+defaults:
+  port: 9990            # Videohub Ethernet Protocol
+  timeout: 5s           # connect, prelude and every ACK/NAK
+  ping_interval: 30s
+  max_reconnect_interval: 30s
+  expose: listed        # listed: only outputs below; all: every output gets a read-only sensor
+  lock_aware: true      # source select is unavailable while another client locks the output
+
+videohubs:
+  - name: studio                   # [a-z0-9_-], used in entity IDs
+    host: 2001:db8:0:10::20
+
+    # Reusable named input sets, referred to as "@name" below.
+    source_groups:
+      cameras: ["1-4"]
+      players: [10, 11]
+
+    # Optional: nicer names than the device's input labels.
+    inputs:
+      - {input: 10, label: Apple TV}
+      - {input: 11, label: Blu-ray}
+
+    outputs:
+      # Routable: the "Source" select offers exactly these inputs.
+      - output: 1
+        label: Living room TV
+        sources: ["@cameras", "@players", 7]
+
+      # Any input.
+      - {output: 2, label: Office monitor, sources: all}
+
+      # Monitoring only: a "Current source" sensor, no select.
+      - {output: 5, label: Recorder}
+
+      # No entities at all.
+      - {output: 6, hidden: true}

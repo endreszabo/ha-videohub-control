@@ -1,0 +1,38 @@
+# Videohub control: Blackmagic Videohub routing for Home Assistant via MQTT.
+#
+#   cp examples/config.yaml config.yaml    # edit hubs, outputs, broker
+#   docker compose up -d
+#
+# Host networking keeps IPv6 to the Videohub and broker simple; nothing here
+# needs it otherwise. Health/metrics default to 8082 so this can run next to
+# mikrotik-presence-sensor (8080) and mikrotik-port-control (8081).
+
+services:
+  videohub-control:
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-dev}
+      platforms: ["${PLATFORM:-linux/amd64}"]
+    platform: ${PLATFORM:-linux/amd64}
+    image: ghcr.io/endreszabo/videohub-control:${VERSION:-latest}
+    container_name: videohub-control
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./config.yaml:/config/config.yaml:ro
+      # - ./secrets:/run/secrets:ro          # e.g. VHC_MQTT_PASSWORD_FILE=/run/secrets/mqtt
+    environment:
+      VHC_CONFIG_FILE: /config/config.yaml
+    env_file:
+      - path: .env
+        required: false
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/videohub-control", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

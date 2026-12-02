@@ -1,0 +1,8 @@
+/videohub-control
+/dist/
+/config.yaml
+/.env
+/secrets/
+*.swp
+*.swo
+*~
